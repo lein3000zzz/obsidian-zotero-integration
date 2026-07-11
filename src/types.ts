@@ -1,3 +1,5 @@
+import { PageNumberMode, PageRange } from './bbt/pageRange';
+
 export type Format =
   | 'latex'
   | 'biblatex'
@@ -63,6 +65,8 @@ export interface ExportToMarkdownParams {
   settings: ZoteroConnectorSettings;
   database: DatabaseWithPort;
   exportFormat: ExportFormat;
+  pageRange?: PageRange;
+  onPageNumberModeSelected?: (mode: PageNumberMode) => Promise<void> | void;
 }
 
 export interface RenderCiteTemplateParams {
@@ -81,6 +85,7 @@ export interface ZoteroConnectorSettings {
   exportFormats: ExportFormat[];
   noteImportFolder: string;
   openNoteAfterImport: boolean;
+  pageNumberMode?: PageNumberMode;
   pdfExportImageDPI?: number;
   pdfExportImageFormat?: string;
   pdfExportImageOCR?: boolean;

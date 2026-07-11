@@ -19,6 +19,10 @@ import {
 } from './settings/AssetDownloader';
 import { ZoteroConnectorSettingsTab } from './settings/settings';
 import {
+  DEFAULT_PAGE_NUMBER_MODE,
+  PageNumberMode,
+} from './bbt/pageRange';
+import {
   CitationFormat,
   CiteKeyExport,
   ExportFormat,
@@ -38,6 +42,7 @@ const DEFAULT_SETTINGS: ZoteroConnectorSettings = {
   exportFormats: [],
   citeSuggestTemplate: '[[{{citekey}}]]',
   openNoteAfterImport: false,
+  pageNumberMode: DEFAULT_PAGE_NUMBER_MODE,
   whichNotesToOpenAfterImport: 'first-imported-note',
 };
 
@@ -203,6 +208,8 @@ export default class ZoteroConnector extends Plugin {
             settings: this.settings,
             database,
             exportFormat: format,
+            onPageNumberModeSelected: (mode) =>
+              this.savePageNumberMode(mode),
           })
         );
       },
@@ -234,9 +241,15 @@ export default class ZoteroConnector extends Plugin {
         settings: this.settings,
         database,
         exportFormat: format,
+        onPageNumberModeSelected: (mode) => this.savePageNumberMode(mode),
       },
       [{ key: citekey, library }]
     );
+  }
+
+  async savePageNumberMode(mode: PageNumberMode) {
+    this.settings.pageNumberMode = mode;
+    await this.saveSettings();
   }
 
   async openNotes(createdOrUpdatedMarkdownFilesPaths: string[]) {
