@@ -14,6 +14,13 @@ import { CiteKey, getCiteKeyFromAny, getCiteKeys } from './cayw';
 import { processZoteroAnnotationNotes } from './exportNotes';
 import { extractAnnotations } from './extractAnnotations';
 import {
+  filterAnnotationsByPageRange,
+  getNativeAnnotationPhysicalPage,
+  normalizePageNumberMode,
+  PageRange,
+} from './pageRange';
+import { promptForPageRange } from './PageRangeModal';
+import {
   getColorCategory,
   getLocalURI,
   mkMDDir,
@@ -136,8 +143,9 @@ function convertNativeAnnotation(
   }
 
   if (annotation.annotationPosition) {
-    if (annotation.annotationPosition.pageIndex) {
-      annot.page = annotation.annotationPosition.pageIndex + 1
+    const physicalPage = getNativeAnnotationPhysicalPage(annotation);
+    if (physicalPage !== undefined) {
+      annot.page = physicalPage;
     }
 
     if (annotation.annotationPosition.rects) {
@@ -577,7 +585,8 @@ async function getAttachmentData(item: any, database: DatabaseWithPort) {
 async function getTemplateData(
   markdownPath: string,
   item: any,
-  lastImportDate: moment.Moment
+  lastImportDate: moment.Moment,
+  pageRange: PageRange
 ) {
   const firstAnnots = item.attachments.find(
     (a: any) => a.annotations?.length
@@ -587,6 +596,9 @@ async function getTemplateData(
   item.lastImportDate = lastImportDate;
   item.lastExportDate = lastImportDate;
   item.isFirstImport = lastImportDate.valueOf() === 0;
+  item.importStartPage = pageRange.start;
+  item.importEndPage = pageRange.end;
+  item.importPageMode = pageRange.mode;
 
   return await applyBasicTemplates(markdownPath, item);
 }
@@ -604,6 +616,19 @@ export async function exportToMarkdown(
     ? explicitCiteKeys
     : await getCiteKeys(database);
   if (!citeKeys.length) return [];
+
+  const selectedPageRange = params.pageRange
+    ? null
+    : await promptForPageRange(
+        app,
+        normalizePageNumberMode(settings.pageNumberMode)
+      );
+  const pageRange = params.pageRange ?? selectedPageRange;
+  if (!pageRange) return [];
+
+  if (selectedPageRange) {
+    await params.onPageNumberModeSelected?.(pageRange.mode);
+  }
 
   const libraryID = citeKeys[0].library;
   let itemData: any;
@@ -733,7 +758,7 @@ export async function exportToMarkdown(
 
       let annots: any[] = [];
 
-      attachmentData[attachmentPath]?.annotations?.forEach((annot: any) => {
+        attachmentData[attachmentPath]?.annotations?.forEach((annot: any) => {
         annots.push(
           convertNativeAnnotation(
             annot,
@@ -784,6 +809,8 @@ export async function exportToMarkdown(
         }
       }
 
+      annots = filterAnnotationsByPageRange(annots, pageRange);
+
       if (annots.length) {
         attachment.annotations = annots;
       }
@@ -800,7 +827,8 @@ export async function exportToMarkdown(
       const templateData = await getTemplateData(
         markdownPath,
         item,
-        lastImportDate
+        lastImportDate,
+        pageRange
       );
       const rendered = await renderTemplates(
         params,
@@ -972,7 +1000,9 @@ export async function dataExplorerPrompt(settings: ZoteroConnectorSettings) {
 
   await Promise.all(
     itemData.map(async (data: any) => {
-      await getTemplateData('', data, moment(0));
+      await getTemplateData('', data, moment(0), {
+        mode: normalizePageNumberMode(settings.pageNumberMode),
+      });
     })
   );
 

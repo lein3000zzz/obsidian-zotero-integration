@@ -4,6 +4,8 @@ Insert and import citations, bibliographies, notes, and PDF annotations from Zot
 
 You can find the documentation for this plugin [here](https://github.com/mgmeyers/obsidian-zotero-integration/blob/main/docs/README.md). The documentation is currently incomplete. Please reach out if you'd like to help.
 
+When importing annotations, an optional page-range dialog can limit template annotations to a chapter or other printed-page range. See [Annotation Page Range Imports](docs/Annotation%20Page%20Range%20Imports.md).
+
 ## Help, how do I install the plugin?
 
 In Obsidian, open Settings, on the left under Options open Community Plugins, on Community Plugins select Browse and search for 'Zotero Integration'
